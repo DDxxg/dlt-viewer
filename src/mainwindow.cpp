@@ -58,6 +58,11 @@
 #include <QTableWidget>
 #include <QToolButton>
 #include <QPainter>
+#include <QListWidget>
+#include "columnfilterdialog.h"
+#include <QDialogButtonBox>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
 
 #if defined(_MSC_VER)
 #include <io.h>
@@ -588,7 +593,10 @@ void MainWindow::initView()
     connect(tableModel, &QAbstractItemModel::rowsInserted, this, &MainWindow::invalidateMarkedRowCache);
     connect(tableModel, &QAbstractItemModel::rowsRemoved, this, &MainWindow::invalidateMarkedRowCache);
 
-    QHeaderView *header = ui->tableView->horizontalHeader();
+    columnFilterHeader = new ColumnFilterHeader(ui->tableView);
+    ui->tableView->setHorizontalHeader(columnFilterHeader);
+    connect(columnFilterHeader, &ColumnFilterHeader::filterRequested, this, &MainWindow::showColumnFilter);
+    QHeaderView *header = columnFilterHeader;
     header->installEventFilter(tableModel);
 
     /* For future use enable HTML View in Table */
@@ -7877,7 +7885,78 @@ void MainWindow::filterUpdate()
 
         qfile.addFilter(filter);
     }
+    auto currentFilters = qfile.getFilterList();
+    currentFilters.columnFilter = columnFilters;
+    qfile.setFilterList(currentFilters);
     qfile.updateSortedFilter();
+}
+
+void MainWindow::showColumnFilter(int column)
+{
+    if (isBackgroundOperationInProgress()) {
+        QMessageBox::information(this, tr("Column filter"), tr("Wait for indexing/export to finish before filtering."));
+        return;
+    }
+    if (column < 0 || column >= tableModel->columnCount())
+        return;
+
+    // Enumerate the loaded file, not just the already filtered rows, so clearing
+    // or changing another column never makes an earlier selection inaccessible.
+    QSet<QString> distinct;
+    bool truncated = false;
+    const int count = qfile.size();
+    QProgressDialog progress(tr("Collecting column values..."), tr("Cancel"), 0, count, this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(500);
+    for (int index = 0; index < count; ++index) {
+        if (index % 500 == 0) {
+            progress.setValue(index);
+            if (progress.wasCanceled())
+                return;  // Keep all existing filters unchanged.
+        }
+        QDltMsg msg;
+        if (!qfile.getMsg(index, msg))
+            continue;
+        msg.setIndex(index);
+        if (pluginsEnabled)
+            pluginManager.decodeMsg(msg, true);
+        distinct.insert(QDltColumnFilter::value(msg, column));
+        if (distinct.size() > 10000) {
+            truncated = true;
+            break;
+        }
+    }
+    progress.setValue(count);
+    const bool active = columnFilters.selections.contains(column);
+    if (active)
+        distinct.unite(columnFilters.selections.value(column));
+    QStringList values = distinct.values();
+    values.sort(Qt::CaseSensitive);
+
+    ColumnFilterDialog dialog(column, FieldNames::getName(static_cast<FieldNames::Fields>(column), settings),
+                              values, truncated, columnFilters, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    columnFilters = dialog.selection();
+    applyColumnFilters();
+}
+
+void MainWindow::applyColumnFilters()
+{
+    QSet<int> columns;
+    for (auto it = columnFilters.selections.cbegin(); it != columnFilters.selections.cend(); ++it)
+        columns.insert(it.key());
+    columnFilterHeader->setActiveColumns(columns);
+    // Column constraints use the existing file index, preserving every source
+    // row mapping used by search, clipboard, markers and exports.
+    if (!columnFilters.selections.isEmpty()) {
+        filtersEnabled = true;
+        settings->setValue("startup/filtersEnabled", true);
+        dltIndexer->setFiltersEnabled(true);
+    }
+    clearSelection();
+    searchDlg->abortSearch();
+    on_applyConfig_clicked();
 }
 
 void MainWindow::on_tableView_customContextMenuRequested(QPoint pos)
@@ -8488,6 +8567,10 @@ void MainWindow::on_actionJump_To_triggered()
 
 void MainWindow::on_actionToggle_FiltersEnabled_triggered(bool checked)
 {
+    if (!checked && !columnFilters.selections.isEmpty()) {
+        columnFilters.selections.clear();
+        columnFilterHeader->setActiveColumns({});
+    }
     filtersEnabled = checked;
     QDltSettingsManager::getInstance()->setValue("startup/filtersEnabled", filtersEnabled);
     dltIndexer->setFiltersEnabled(filtersEnabled);

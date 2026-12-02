@@ -868,6 +868,9 @@ void QDltFile::setIndexFilter(QVector<qint64> _indexFilter)
 
 QVector<qint64> QDltFile::mergeIndexFilterBaseWithMarkers(const QSet<qint64> &markerSet) const
 {
+    // Explicit column selections must never be bypassed by manual markers.
+    if (!filterList.columnFilter.selections.isEmpty())
+        return indexFilterBase;
     // indexFilterBase comes from the indexer and may be sorted by time or timestamp.
     // Do NOT assume it is sorted by message index. Preserve the base ordering and insert
     // missing markers according to the current sort mode.

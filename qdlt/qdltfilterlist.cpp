@@ -50,8 +50,11 @@ QDltFilterList::~QDltFilterList()
 
 QDltFilterList& QDltFilterList::operator= (QDltFilterList const& _filterList)
 {
+    if (this == &_filterList)
+        return *this;
     QDltFilter *filter_source,*filter_copy;
     clearFilter();
+    columnFilter = _filterList.columnFilter;
     for(int numfilter=0;numfilter<_filterList.filters.size();numfilter++)
     {
         filter_copy = new QDltFilter();
@@ -75,12 +78,13 @@ void QDltFilterList::clearFilter()
         delete filter;
     }
     filters.clear();
+    columnFilter.selections.clear();
     //qDebug() << "clearFilter: Clear filter";
 }
 
 bool QDltFilterList::isEmpty()
 {
-    return filters.isEmpty();
+    return filters.isEmpty() && columnFilter.selections.isEmpty();
 }
 
 void QDltFilterList::addFilter(QDltFilter *_filter)
@@ -194,6 +198,8 @@ bool QDltFilterList::applyRegExStringMsg(QDltMsg &msg) const
 
 bool QDltFilterList::checkFilter(QDltMsg &msg)
 {
+    if (!columnFilter.matches(msg))
+        return false;
     QDltFilter *filter;
     bool found = false;
     bool filterActivated = false;
@@ -297,6 +303,16 @@ QByteArray QDltFilterList::createMD5()
         xml.writeEndElement(); // filter
     }
 
+    // Stable cache key: never reuse a filter-index cache for different columns.
+    for (auto it = columnFilter.selections.cbegin(); it != columnFilter.selections.cend(); ++it) {
+        xml.writeStartElement("column");
+        xml.writeAttribute("index", QString::number(it.key()));
+        QStringList values = it.value().values();
+        values.sort(Qt::CaseSensitive);
+        for (const auto &value : values)
+            xml.writeTextElement("value", value);
+        xml.writeEndElement();
+    }
     xml.writeEndElement(); // dltfilter
     xml.writeEndDocument();
 

@@ -46,6 +46,10 @@ add_executable(dlt-viewer
     multiplecontextdialog.cpp
     tablemodel.h
     tablemodel.cpp
+    columnfilterheader.h
+    columnfilterheader.cpp
+    columnfilterdialog.h
+    columnfilterdialog.cpp
     filtertreewidget.h
     filtertreewidget.cpp
     dltfileutils.h
@@ -179,3 +183,21 @@ install(DIRECTORY
     COMPONENT dlt_viewer)
 
 include(cmake/${CMAKE_SYSTEM_NAME}.cmake OPTIONAL)
+
+option(DLT_COLUMN_FILTER_TESTS "Build offline column filter regression tests" ON)
+if(DLT_COLUMN_FILTER_TESTS)
+    find_package(${QT_PREFIX} REQUIRED COMPONENTS Test)
+    add_executable(dlt-column-filter-tests tests/columnfilter_test.cpp columnfilterheader.cpp columnfilterheader.h columnfilterdialog.cpp columnfilterdialog.h
+        dltfileindexer.cpp dltfileindexer.h dltfileindexerthread.cpp dltfileindexerthread.h
+        dltfileindexerdefaultfilterthread.cpp dltfileindexerdefaultfilterthread.h dltmsgqueue.cpp dltmsgqueue.h)
+    target_include_directories(dlt-column-filter-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(dlt-column-filter-tests qdlt ${QT_PREFIX}::Widgets ${QT_PREFIX}::Test)
+    set_target_properties(dlt-column-filter-tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    enable_testing()
+    add_test(NAME column-filter-tests COMMAND dlt-column-filter-tests -platform offscreen)
+    add_executable(dlt-header-paint-tests tests/headerpaint_test.cpp columnfilterheader.cpp columnfilterheader.h)
+    target_include_directories(dlt-header-paint-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(dlt-header-paint-tests ${QT_PREFIX}::Widgets ${QT_PREFIX}::Test)
+    set_target_properties(dlt-header-paint-tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    add_test(NAME header-paint-tests COMMAND dlt-header-paint-tests -platform offscreen)
+endif()

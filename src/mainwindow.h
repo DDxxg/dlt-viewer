@@ -53,6 +53,7 @@
 #include "searchform.h"
 #include "updatechecker.h"
 #include "crlffilterwindow.h"
+#include "columnfilterheader.h"
 
 /**
  * @brief Namespace to contain the toolbar positions.
@@ -125,6 +126,10 @@ public:
 
 private:
     void setupSortByTimestampToolbarButton();
+    void showColumnFilter(int column);
+    void applyColumnFilters();
+    QDltColumnFilter columnFilters;
+    ColumnFilterHeader *columnFilterHeader = nullptr;
 
     Ui::MainWindow *ui;
     /* Timer for connecting to ECUs */

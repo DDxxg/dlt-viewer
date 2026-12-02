@@ -2,6 +2,21 @@
 
 # Diagnostic Log and Trace Viewer
 
+## Custom 2.30.2 GUI (headerfix1)
+
+This source checkout includes the local 2.30.2 custom column-header filters and
+the 2026-12-02 headerfix1 painting repair; it is not an official COVESA release.
+The checkout has native Viewer/QDlt/plugin sources at its root; the portable
+binary ZIP instead requires the separate corresponding source ZIP to rebuild.
+See [GUI_RELEASE_2.30.2.md](GUI_RELEASE_2.30.2.md) for filtering behavior,
+[build-gui-2.30.2.ps1](build-gui-2.30.2.ps1) for the Windows build and offline Qt tests,
+and [package-gui-2.30.2.ps1](package-gui-2.30.2.ps1) for new portable/source archives.
+The source ZIP retains a nested native source tree; both scripts detect either layout
+or accept `-SourceDirectory`. Outputs stay under ignored artifacts by default;
+original binaries and private inputs must not be overwritten or redistributed.
+Licensing is documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GUI selections are not automatically passed to the AI CLI below.
+
 ## Local AI CLI adapter
 
 This distribution includes an additional, non-GUI Python 3.10+ adapter for

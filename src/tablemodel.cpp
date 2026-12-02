@@ -324,6 +324,7 @@ QVariant TableModel::headerData(int section, Qt::Orientation orientation,
 
  void TableModel::modelChanged()
  {
+     m_cache.clear();
      if(true == emptyForceFlag)
      {
          index(0, 1);

@@ -25,6 +25,7 @@
 #include "export_rules.h"
 #include "qdltfilter.h"
 #include "qdltmsg.h"
+#include "qdltcolumnfilter.h"
 
 #include <QObject>
 #include <QString>
@@ -42,6 +43,7 @@ public:
 
     //! List of filters.
     QList<QDltFilter*> filters;
+    QDltColumnFilter columnFilter;
 
     //! The constructor.
     /*!

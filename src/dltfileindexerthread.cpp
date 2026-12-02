@@ -52,6 +52,7 @@ void DltFileIndexerThread::run()
 
 void DltFileIndexerThread::processMessage(QSharedPointer<QDltMsg> &msg, int index)
 {
+    msg->setIndex(index);
     DltFileIndexer::IndexingMode mode = indexer->getMode();
     bool pluginsEnabled = indexer->getPluginsEnabled();
     QDltPlugin *item;

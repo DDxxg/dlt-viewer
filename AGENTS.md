@@ -1,7 +1,10 @@
 # DLT AI 工程指引
 
-本目录是 Windows DLT Viewer 二进制发行包，加上本地 AI CLI 适配器。
-它不是完整 Viewer 源码；不要尝试修改或重新编译原 EXE/DLL。
+源码仓库包含完整 DLT Viewer / QDlt / 插件原生源码，加上本地 AI CLI 适配器。
+便携二进制包不包含原生源码，重新构建须使用对应源码 ZIP 或源码仓库。
+构建布局和入口见 [GUI_RELEASE_2.30.2.md](GUI_RELEASE_2.30.2.md)。可以修改源码并构建到独立的新输出目录，
+但不得修改或覆盖原始 EXE/DLL、日志、FIBEX 或既有报告；构建/测试成功不代表 ECU 软件验收通过。
+对应源码 ZIP 解压后，原生源码保留在 gui-source/dlt-viewer-2.30.2；外层构建/打包脚本自动识别该嵌套布局。
 
 ## 先读什么
 
